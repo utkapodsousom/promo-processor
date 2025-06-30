@@ -1,0 +1,32 @@
+const winston = require('winston');
+const path = require('path');
+
+const logFormat = winston.format.printf(({ level, message, timestamp }) => {
+  return `[${level.toUpperCase()}] ${timestamp} - ${message}`;
+});
+
+const logger = winston.createLogger({
+  level: 'info',
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    logFormat
+  ),
+  transports: [
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        winston.format.timestamp(),
+        logFormat
+      )
+    }),
+    new winston.transports.File({
+      filename: path.join(__dirname, '../logs/error.log'),
+      level: 'error'
+    }),
+    new winston.transports.File({
+      filename: path.join(__dirname, '../logs/combined.log')
+    })
+  ]
+});
+
+module.exports = logger;
