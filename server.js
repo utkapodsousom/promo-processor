@@ -4,6 +4,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const logger = require('./utils/logger');
 const { parseHarFile } = require('./server/harParser');
+const { extractSuccessfullURLs, saveUrlsToFile } = require('./server/harProcessor');
 
 const app = express();
 
@@ -83,9 +84,13 @@ app.post(
                 );
             }
 
+            const urlsWith200 = extractSuccessfullURLs(harContent);
+            logger.info(`Extracted ${urlsWith200.length} successfull URLs`);
+            const outputFile = await saveUrlsToFile(urlsWith200, har.originalname);
+
             res.json({
-                message: 'Upload successful',
-                harPreview: harContent.log?.entries?.slice(0, 3) || [],
+                message: 'Files uploaded and verified',
+                successfullURLsFile:  outputFile
             });
         } catch (err) {
             logger.error(`Unexpected error: ${err.message}`);
