@@ -1,66 +1,101 @@
-require('dotenv').config();
 const express = require('express');
 const multer = require('multer');
+const fs = require('fs/promises');
 const path = require('path');
-const fs = require('fs');
-const { exec } = require('child_process');
-
 const logger = require('./utils/logger');
+const { parseHarFile } = require('./server/harParser');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
 
-// Serve static files
 app.use(express.static('public'));
 
-// Configure multer for file upload
-const upload = multer({
-    dest: 'uploads/',
+/**
+ * Custom multer storage to preserve original file extension.
+ */
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, 'uploads/');
+    },
+    filename: (req, file, cb) => {
+        const ext = path.extname(file.originalname);
+        const base = path.basename(file.originalname, ext);
+        const safeName = base.replace(/[^\w\-]/g, '_');
+        const timestamp = Date.now();
+        cb(null, `${safeName}-${timestamp}${ext}`);
+    },
 });
 
+const upload = multer({ storage });
+
 /**
- * Check if file is a ZIP archive.
  * @param {string} filePath
- * @returns {boolean}
+ * @returns {Promise<boolean>}
  */
-function isZipFile(filePath) {
-  const buffer = fs.readFileSync(filePath);
-  return buffer[0] === 0x50 && buffer[1] === 0x4B;
+async function isZipFile(filePath) {
+    const buffer = await fs.readFile(filePath);
+    return buffer[0] === 0x50 && buffer[1] === 0x4b;
 }
 
-/**
- * Handle ZIP file upload and validate format.
- * @param {import('express').Request} req
- * @param {import('express').Response} res
- */
-app.post('/upload', upload.single('file'), (req, res) => {
-    if (!req.file?.path) { 
-        logger.error('No file uploaded');
-        return res.status(400).send('No file uploaded.');
-    }
-    
-    const filePath = path.join(__dirname, req.file.path);
-    logger.info(`Received file: ${req.file.originalname}`)
-
-    if (!isZipFile(filePath)) {
-        logger.error(`File ${req.file.originalname} is not a valid ZIP`);
-        return res.status(400).send('Only ZIP archives are allowed.');
-    }
-
-    // Run your custom script here, e.g., analyzeFile.js
-    exec(`node server/fileHandler.js ${filePath}`, (error, stdout, stderr) => {
-        if (error) {
-            console.error(`Error: ${error.message}`);
-            return res.status(500).send('Error processing file.');
-        }
-        if (stderr) {
-            console.error(`Stderr: ${stderr}`);
-        }
-        console.log(`Script Output: ${stdout}`);
-        res.send('File uploaded and processed successfully.');
-    });
+// Serve error.html manually at /error
+app.get('/error', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'error.html'));
 });
 
-app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
+app.post(
+    '/upload',
+    upload.fields([
+        { name: 'zipfile', maxCount: 1 },
+        { name: 'harfile', maxCount: 1 },
+    ]),
+    async (req, res) => {
+        try {
+            const zip = req.files?.zipfile?.[0];
+            const har = req.files?.harfile?.[0];
+
+            if (!zip || !har) {
+                logger.error('Missing ZIP or HAR file');
+                return res
+                    .status(400)
+                    .redirect(
+                        `/error?message=${encodeURIComponent('Both ZIP and HAR files are required.')}`,
+                    );
+            }
+
+            if (!(await isZipFile(zip.path))) {
+                logger.error(`Invalid ZIP file: ${zip.originalname}`);
+                return res
+                    .status(400)
+                    .redirect(
+                        `/error?message=${encodeURIComponent('Invalid ZIP file.')}`,
+                    );
+            }
+
+            let harContent;
+            try {
+                harContent = await parseHarFile(har.path);
+                logger.info(
+                    `Parsed HAR file successfully: ${har.originalname}`,
+                );
+            } catch (err) {
+                logger.error(`HAR file error: ${err.message}`);
+                return res.redirect(
+                    `/error?message=${encodeURIComponent(err.message)}`,
+                );
+            }
+
+            res.json({
+                message: 'Upload successful',
+                harPreview: harContent.log?.entries?.slice(0, 3) || [],
+            });
+        } catch (err) {
+            logger.error(`Unexpected error: ${err.message}`);
+            return res
+                .status(500)
+                .redirect(`/error?message=${encodeURIComponent(err.message)}`);
+        }
+    },
+);
+
+app.listen(3000, () => {
+    logger.info('Server listening at http://localhost:3000');
 });

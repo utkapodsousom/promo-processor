@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Error</title>
+</head>
+<body>
+  <h1>Something went wrong</h1>
+  <p id="errorMessage">An unexpected error occurred.</p>
+  <a href="/">Go back</a>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const message = params.get('message');
+    if (message) {
+      document.getElementById('errorMessage').textContent = decodeURIComponent(message);
+    }
+  </script>
+</body>
+</html>
