@@ -5,6 +5,8 @@ const path = require('path');
 const logger = require('./utils/logger');
 const { parseHarFile } = require('./server/harParser');
 const { extractSuccessfullURLs, saveUrlsToFile } = require('./server/harProcessor');
+const { extractZipFile } = require('./server/zipExtractor');
+
 
 const app = express();
 
@@ -71,6 +73,9 @@ app.post(
                     );
             }
 
+            const zipExtractPath = await extractZipFile(zip.path, zip.originalname);
+            logger.info(`ZIP file extracted to: ${zipExtractPath}`);
+
             let harContent;
             try {
                 harContent = await parseHarFile(har.path);
@@ -90,7 +95,8 @@ app.post(
 
             res.json({
                 message: 'Files uploaded and verified',
-                successfullURLsFile:  outputFile
+                successfullURLsFile:  outputFile,
+                extractedFolder: zipExtractPath
             });
         } catch (err) {
             logger.error(`Unexpected error: ${err.message}`);
