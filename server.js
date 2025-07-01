@@ -18,6 +18,7 @@ const { scaleAndConvertImages } = require('./server/processImageFiles');
 const app = express();
 
 app.use(express.static('public'));
+app.use(express.urlencoded({ extended: true }));
 
 /**
  * Custom multer storage to preserve original file extension.
@@ -74,6 +75,8 @@ app.post(
         try {
             const zip = req.files?.zipfile?.[0];
             const har = req.files?.harfile?.[0];
+            const maxWidth = parseInt(req.body.maxWidth, 10) || 1200;
+            const quality = parseInt(req.body.quality, 10) || 85;
 
             if (!zip || !har) {
                 logger.error('Missing ZIP or HAR file');
@@ -127,7 +130,7 @@ app.post(
 
             await removeEmptyDirectories(zipExtractPath, '_useless');
 
-            await scaleAndConvertImages(zipExtractPath);
+            await scaleAndConvertImages(zipExtractPath, maxWidth, quality);
 
             res.json({
                 message: 'Files uploaded and verified',
