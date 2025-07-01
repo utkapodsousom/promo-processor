@@ -82,4 +82,31 @@ function shouldIgnore(relativePath, ignoreList) {
   return ignoreList.some(ignoreItem => relativePath.includes(ignoreItem));
 }
 
-module.exports = { moveMatchingFilesToUseless };
+/**
+ * Recursively removes all empty directories inside the base directory,
+ * excluding the _useless folder.
+ * @param {string} baseDir
+ * @param {string} skipFolderName - Folder name to skip (e.g., "_useless")
+ */
+async function removeEmptyDirectories(baseDir, skipFolderName = '_useless') {
+  const entries = await fs.readdir(baseDir, { withFileTypes: true });
+
+  for (const entry of entries) {
+    const fullPath = path.join(baseDir, entry.name);
+
+    if (entry.isDirectory()) {
+      if (entry.name === skipFolderName) continue;
+
+      await removeEmptyDirectories(fullPath, skipFolderName); // recurse
+
+      // Check again after recursion
+      const after = await fs.readdir(fullPath);
+      if (after.length === 0) {
+        await fs.rmdir(fullPath);
+        logger.info(`[CLEANUP] Removed empty folder: ${path.relative(baseDir, fullPath)}`);
+      }
+    }
+  }
+}
+
+module.exports = { moveMatchingFilesToUseless, removeEmptyDirectories };

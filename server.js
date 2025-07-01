@@ -11,6 +11,7 @@ const {
 const { extractZipFile } = require('./server/zipExtractor');
 const {
     moveMatchingFilesToUseless,
+    removeEmptyDirectories,
 } = require('./server/processFilesInBaseDir');
 
 const app = express();
@@ -49,7 +50,7 @@ app.get('/error', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'error.html'));
 });
 
-ignoreItems = [
+const ignoreItems = [
     'index.html',
     'backfix.js',
     'form',
@@ -122,6 +123,8 @@ app.post(
                 urlsWith200,
                 ignoreItems,
             ); // or true for dry run
+
+            await removeEmptyDirectories(zipExtractPath, '_useless');
 
             res.json({
                 message: 'Files uploaded and verified',
