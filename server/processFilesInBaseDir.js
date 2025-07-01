@@ -1,8 +1,6 @@
 // @ts-check
 const fs = require('fs/promises');
 const path = require('path');
-const fssync = require('fs');
-const { getUrlPath } = require('../utils/getUrlPath'); // optional if separated
 const logger = require('../utils/logger');
 
 /**
@@ -10,7 +8,7 @@ const logger = require('../utils/logger');
  * @param {string} dir
  * @returns {Promise<string[]>}
  */
-async function walkFiles(dir) {
+async function walkFiles(dir, ignoreDirs = ['_useless', 'original']) {
     const files = [];
 
     async function walk(currentPath) {
@@ -20,6 +18,7 @@ async function walkFiles(dir) {
             const fullPath = path.join(currentPath, entry.name);
 
             if (entry.isDirectory()) {
+                if (ignoreDirs.includes(entry.name)) continue;
                 await walk(fullPath);
             } else {
                 files.push(fullPath);
@@ -79,7 +78,7 @@ async function moveMatchingFilesToUseless(
  * @returns {boolean}
  */
 function shouldIgnore(relativePath, ignoreList) {
-  return ignoreList.some(ignoreItem => relativePath.includes(ignoreItem));
+    return ignoreList.some((ignoreItem) => relativePath.includes(ignoreItem));
 }
 
 /**
@@ -89,24 +88,30 @@ function shouldIgnore(relativePath, ignoreList) {
  * @param {string} skipFolderName - Folder name to skip (e.g., "_useless")
  */
 async function removeEmptyDirectories(baseDir, skipFolderName = '_useless') {
-  const entries = await fs.readdir(baseDir, { withFileTypes: true });
+    const entries = await fs.readdir(baseDir, { withFileTypes: true });
 
-  for (const entry of entries) {
-    const fullPath = path.join(baseDir, entry.name);
+    for (const entry of entries) {
+        const fullPath = path.join(baseDir, entry.name);
 
-    if (entry.isDirectory()) {
-      if (entry.name === skipFolderName) continue;
+        if (entry.isDirectory()) {
+            if (entry.name === skipFolderName) continue;
 
-      await removeEmptyDirectories(fullPath, skipFolderName); // recurse
+            await removeEmptyDirectories(fullPath, skipFolderName); // recurse
 
-      // Check again after recursion
-      const after = await fs.readdir(fullPath);
-      if (after.length === 0) {
-        await fs.rmdir(fullPath);
-        logger.info(`[CLEANUP] Removed empty folder: ${path.relative(baseDir, fullPath)}`);
-      }
+            // Check again after recursion
+            const after = await fs.readdir(fullPath);
+            if (after.length === 0) {
+                await fs.rmdir(fullPath);
+                logger.info(
+                    `[CLEANUP] Removed empty folder: ${path.relative(baseDir, fullPath)}`,
+                );
+            }
+        }
     }
-  }
 }
 
-module.exports = { moveMatchingFilesToUseless, removeEmptyDirectories };
+module.exports = {
+    moveMatchingFilesToUseless,
+    removeEmptyDirectories,
+    walkFiles,
+};

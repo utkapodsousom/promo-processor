@@ -13,6 +13,7 @@ const {
     moveMatchingFilesToUseless,
     removeEmptyDirectories,
 } = require('./server/processFilesInBaseDir');
+const { scaleLargeImages } = require('./server/processImageFiles');
 
 const app = express();
 
@@ -125,6 +126,8 @@ app.post(
             ); // or true for dry run
 
             await removeEmptyDirectories(zipExtractPath, '_useless');
+
+            await scaleLargeImages(zipExtractPath);
 
             res.json({
                 message: 'Files uploaded and verified',
