@@ -4,9 +4,14 @@ const fs = require('fs/promises');
 const path = require('path');
 const logger = require('./utils/logger');
 const { parseHarFile } = require('./server/harParser');
-const { extractSuccessfullURLs, saveUrlsToFile } = require('./server/harProcessor');
+const {
+    extractSuccessfullURLs,
+    saveUrlsToFile,
+} = require('./server/harProcessor');
 const { extractZipFile } = require('./server/zipExtractor');
-
+const {
+    moveMatchingFilesToUseless,
+} = require('./server/processFilesInBaseDir');
 
 const app = express();
 
@@ -44,6 +49,19 @@ app.get('/error', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'error.html'));
 });
 
+ignoreItems = [
+    'index.html',
+    'backfix.js',
+    'form',
+    'comment-widget',
+    'crypto-widget',
+    'comments-fb',
+    'profit-widget',
+    'cheque',
+    'FoorbarW',
+    'StepsW',
+];
+
 app.post(
     '/upload',
     upload.fields([
@@ -73,7 +91,10 @@ app.post(
                     );
             }
 
-            const zipExtractPath = await extractZipFile(zip.path, zip.originalname);
+            const zipExtractPath = await extractZipFile(
+                zip.path,
+                zip.originalname,
+            );
             logger.info(`ZIP file extracted to: ${zipExtractPath}`);
 
             let harContent;
@@ -91,12 +112,22 @@ app.post(
 
             const urlsWith200 = extractSuccessfullURLs(harContent);
             logger.info(`Extracted ${urlsWith200.length} successfull URLs`);
-            const outputFile = await saveUrlsToFile(urlsWith200, har.originalname);
+            const outputFile = await saveUrlsToFile(
+                urlsWith200,
+                har.originalname,
+            );
+
+            await moveMatchingFilesToUseless(
+                zipExtractPath,
+                urlsWith200,
+                ignoreItems,
+            ); // or true for dry run
 
             res.json({
                 message: 'Files uploaded and verified',
-                successfullURLsFile:  outputFile,
-                extractedFolder: zipExtractPath
+                successfullURLsFile: outputFile,
+                extractedFolder: zipExtractPath,
+                listOfSuccessfullURLs: urlsWith200,
             });
         } catch (err) {
             logger.error(`Unexpected error: ${err.message}`);

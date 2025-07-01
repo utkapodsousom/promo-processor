@@ -1,3 +1,4 @@
+// @ts-check
 const fs = require('fs/promises');
 const fssync = require('fs');
 const path = require('path');
@@ -6,9 +7,8 @@ const unzipper = require('unzipper');
 /**
  * Moves all files from a source directory to the target directory.
  * @param {string} sourceDir
- * @param {string} targetDir
  */
-async function flattenSingleFolder(sourceDir, targetDir) {
+async function flattenSingleFolder(sourceDir) {
   const items = await fs.readdir(sourceDir, { withFileTypes: true });
 
   if (items.length === 1 && items[0].isDirectory()) {

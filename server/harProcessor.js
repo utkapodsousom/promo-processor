@@ -15,9 +15,17 @@ function extractSuccessfullURLs(harData) {
         const responseStatus = entry.response.status;
 
         if (responseStatus === 200) {
-            successfulURLs.push(requestURL);
+            try {
+                const urlObj = new URL(requestURL);
+                let pathname = decodeURIComponent(urlObj.pathname).trim();
+                successfulURLs.push(pathname);
+            } catch (error) {
+                // Invalid URL — skip it silently
+            }
         }
     }
+
+    console.log(successfulURLs);
 
     return removeBaseFromSuccessfullURLs(successfulURLs).splice(1); // strip the first empty item
 }
@@ -31,7 +39,7 @@ function removeBaseFromSuccessfullURLs(successfullURLs) {
     const cleanedURLs = [];
 
     successfullURLs.forEach((url) => {
-        const cleanedURL = url.replace(successfullURLs[0], '');
+        let cleanedURL = url.replace(successfullURLs[0], '');
         cleanedURLs.push(cleanedURL);
     });
 
@@ -47,26 +55,32 @@ function removeBaseFromSuccessfullURLs(successfullURLs) {
  * @returns {Promise<string>} Path to the saved file
  */
 async function saveUrlsToFile(urls, originalFilename) {
-  const outputDir = path.join(__dirname, '../outputs');
-  const baseName = path.basename(originalFilename, path.extname(originalFilename));
-  const timestamp = Date.now();
-  const outputFile = path.join(outputDir, `${baseName}-${timestamp}-success.txt`);
+    const outputDir = path.join(__dirname, '../outputs');
+    const baseName = path.basename(
+        originalFilename,
+        path.extname(originalFilename),
+    );
+    const timestamp = Date.now();
+    const outputFile = path.join(
+        outputDir,
+        `${baseName}-${timestamp}-success.txt`,
+    );
 
-  try {
-    await fs.mkdir(outputDir, { recursive: true });
-  } catch (err) {
-    throw new Error(`Failed to create output directory: ${err.message}`);
-  }
+    try {
+        await fs.mkdir(outputDir, { recursive: true });
+    } catch (err) {
+        throw new Error(`Failed to create output directory: ${err.message}`);
+    }
 
-  const content = urls.join('\n');
+    const content = urls.join('\n');
 
-  try {
-    await fs.writeFile(outputFile, content, 'utf-8');
-  } catch (err) {
-    throw new Error(`Failed to write URL file: ${err.message}`);
-  }
+    try {
+        await fs.writeFile(outputFile, content, 'utf-8');
+    } catch (err) {
+        throw new Error(`Failed to write URL file: ${err.message}`);
+    }
 
-  return outputFile;
+    return outputFile;
 }
 
 module.exports = { extractSuccessfullURLs, saveUrlsToFile };
