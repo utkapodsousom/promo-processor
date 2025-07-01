@@ -32,10 +32,16 @@ async function scaleLargeImages(baseDir, maxSize = 1200) {
                 const originalCopy = path.join(originalDir, imageName);
                 await fs.copyFile(filePath, originalCopy);
 
-                const tempPath = `${filePath}.temp`;
+                try {
+                    const tempPath = `${filePath}.temp`;
 
-                await image.resize({ width: maxSize }).toFile(tempPath);
-                await fs.rename(tempPath, filePath); // Replace original
+                    await image.resize({ width: maxSize }).toFile(tempPath);
+                    await fs.rename(tempPath, filePath); // Replace original
+                } catch (resizeErr) {
+                    logger.error(
+                        `[SKIPPED] ${filePath} - Resize failed: ${resizeErr.message}`,
+                    );
+                }
 
                 logger.info(
                     `[RESIZED] ${path.relative(baseDir, filePath)} (original backed up)`,
