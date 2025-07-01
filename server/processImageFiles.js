@@ -11,7 +11,7 @@ const logger = require('../utils/logger');
  * @param {string} baseDir
  * @param {number} maxWidth
  */
-async function scaleAndConvertImages(baseDir, maxWidth = 1200, quality = 92) {
+async function scaleAndConvertImages(baseDir, maxWidth, quality) {
     const imageExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
     const allFiles = await walkFiles(baseDir);
 
@@ -38,36 +38,22 @@ async function scaleAndConvertImages(baseDir, maxWidth = 1200, quality = 92) {
                 );
             }
 
-            if (ext === '.webp') {
-                try {
-                    const tempPath = `${filePath}.temp`;
+            if (ext === '.webp') continue;
 
-                    await image.webp({ quality: quality }).toFile(tempPath);
-                    await fs.rename(tempPath, filePath); // Replace original
-                    logger.info(
-                        `[COMPRESSED] ${path.relative(baseDir, filePath)} (webp recompressed)`,
-                    );
-                } catch (compressionErr) {
-                    logger.error(
-                        `[SKIPPED] ${filePath} - Compression failed: ${compressionErr.message}`,
-                    );
-                }
-            } else {
-                const desiredWebpPath = path.join(
-                    imageDir,
-                    `${imageName.split('.')[0]}.webp`,
-                );
-                const uniqueWebpPath = await getUniqueWebpPath(desiredWebpPath);
+            const desiredWebpPath = path.join(
+                imageDir,
+                `${imageName.split('.')[0]}.webp`,
+            );
+            const uniqueWebpPath = await getUniqueWebpPath(desiredWebpPath);
 
-                await image
-                    .resize({ width: maxWidth })
-                    .webp({ quality: quality })
-                    .toFile(uniqueWebpPath);
+            await image
+                .resize({ width: maxWidth })
+                .webp({ quality: quality })
+                .toFile(uniqueWebpPath);
 
-                logger.info(
-                    `[CONVERTED] ${path.relative(baseDir, filePath)} - ${path.relative(baseDir, uniqueWebpPath)}`,
-                );
-            }
+            logger.info(
+                `[CONVERTED] ${path.relative(baseDir, filePath)} - ${path.relative(baseDir, uniqueWebpPath)}`,
+            );
         } catch (err) {
             logger.error(`[SKIPPED] ${filePath} - ${err.message}`);
         }
