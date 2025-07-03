@@ -1,6 +1,7 @@
 const express = require('express');
 const multer = require('multer');
 const fs = require('fs/promises');
+const fsExtra = require('fs-extra');
 const path = require('path');
 const logger = require('./utils/logger');
 const { parseHarFile } = require('./server/harParser');
@@ -85,6 +86,19 @@ logger.setBroadcastFunction((msg) => {
 // Serve error.html manually at /error
 app.get('/error', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'error.html'));
+});
+
+app.post('/logs/clear', async (req, res) => {
+    try {
+        await fs.writeFile(
+            path.join(__dirname, 'logs', 'app.log'),
+            '',
+            'utf-8',
+        );
+        res.json({ success: true });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
 });
 
 const ignoreItems = [
@@ -185,6 +199,15 @@ app.post(
 
             const zippedFilePath = await zipFolder(zipExtractPath);
             logger.info(`Zipped processed folder: ${zippedFilePath}`);
+
+            try {
+                await fsExtra.remove(zipExtractPath);
+                logger.info(`Cleaned up extracted folder: ${zipExtractPath}`);
+            } catch (err) {
+                logger.error(
+                    `Failed to remove extracted folder: ${err.message}`,
+                );
+            }
 
             const zipFileName = path.basename(zippedFilePath);
             res.json({

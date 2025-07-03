@@ -82,7 +82,13 @@
         <div class="section" x-show="log.length > 0" x-data="logStreamer">
             <div class="box">
                 <h5 class="title is-5">Logs:</h5>
-                <pre class="log" x-text="log"></pre>
+                <pre class="block log" x-text="log"></pre>
+                <button @click="clearLogs" class="button is-primary">
+                    <span class="icon is-small">
+                        <i class="fa fa-eraser" aria-hidden="true"></i>
+                    </span>
+                    <span>Clear Logs</span>
+                </button>
             </div>
         </div>
 

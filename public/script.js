@@ -35,6 +35,16 @@
         Alpine.data('logStreamer', () => ({
             log: '',
 
+            async clearLogs() {
+                this.log = '';
+                try {
+                    await fetch('/logs/clear', { method: 'POST' });
+                } catch (err) {
+                    this.log =
+                        '[ERROR] Could not clear server log.\n' + this.log;
+                }
+            },
+
             init() {
                 const source = new EventSource('/events');
 
