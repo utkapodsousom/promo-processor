@@ -15,7 +15,7 @@
 <body>
     <div class="container">
         <div class="section">
-            <h1 class="title">Upload a file:</h1>
+            <h1 class="title">Upload files:</h1>
             <div x-data="uploadStatus">
                 <form class="box" id="uploadForm" @submit.prevent="submitUpload">
                     <!-- file fields -->
@@ -29,7 +29,7 @@
                                     </span>
                                     <span class="file-label">Select ZIP file:</span>
                                 </span>
-                                <span class="file-name">No file uploaded</span>
+                                <span class="file-name">No file chosen</span>
                             </label>
                         </div>
                         <div class="file is-info has-name">
@@ -41,7 +41,7 @@
                                     </span>
                                     <span class="file-label">Select HAR file:</span>
                                 </span>
-                                <span class="file-name">No file uploaded</span>
+                                <span class="file-name">No file chosen</span>
                             </label>
                         </div>
                     </div>
@@ -81,20 +81,7 @@
     </div>
     <script src="script.js"></script>
     <script>
-        const fileInputs = document.querySelectorAll('input[type="file"]');
-        fileInputs.forEach(input => {
-            input.addEventListener("change", () => {
-                const fileNameContainer = input.closest("label")?.querySelector(".file-name");
-                if (!fileNameContainer) return;
-
-                const files = Array.from(input.files);
-                if (files.length > 0) {
-                    fileNameContainer.textContent = files.map(f => f.name).join(", ");
-                } else {
-                    fileNameContainer.textContent = "No file chosen";
-                }
-            });
-        });
+        
     </script>
 </body>
 

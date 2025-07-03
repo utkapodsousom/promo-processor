@@ -4,10 +4,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const logger = require('./utils/logger');
 const { parseHarFile } = require('./server/harParser');
-const {
-    extractSuccessfullURLs,
-    saveUrlsToFile,
-} = require('./server/harProcessor');
+const { extractSuccessfullURLs } = require('./server/harProcessor');
 const { extractZipFile } = require('./server/zipExtractor');
 const {
     moveMatchingFilesToUseless,
@@ -17,6 +14,11 @@ const { scaleAndConvertImages } = require('./server/processImageFiles');
 const { replaceImageExtensionsToWebp } = require('./server/htmlCssProcessor');
 const { cleanCss } = require('./server/cleanCss');
 const { zipFolder } = require('./server/zipFolder');
+const { renamePhpToHtml } = require('./utils/swapIndexPhp');
+const { extractCssImageUrls } = require('./server/extractCssImageUrls');
+const {
+    extractHtmlBackgroundUrls,
+} = require('./server/extractHtmlBackgroundUrls');
 
 const app = express();
 
@@ -119,14 +121,25 @@ app.post(
                 );
             }
 
-            const urlsWith200 = extractSuccessfullURLs(harContent);
-            logger.info(`Extracted ${urlsWith200.length} successfull URLs`);
+            const urlsFromHAR = extractSuccessfullURLs(harContent);
+            const urlsFromCSS = await extractCssImageUrls(
+                zipExtractPath,
+                ignoreItems,
+            );
+            const htmlBgUrls = await extractHtmlBackgroundUrls(
+                zipExtractPath,
+                ignoreItems,
+            );
+
+            const urlsWith200 = [
+                ...new Set([...urlsFromHAR, ...urlsFromCSS, ...htmlBgUrls]),
+            ];
+
+            logger.info(
+                `Merged ${urlsWith200.length} total referenced URLs (HAR + CSS)`,
+            );
             sendLogToClients(
                 `Extracted ${urlsWith200.length} successfull URLs`,
-            );
-            const outputFile = await saveUrlsToFile(
-                urlsWith200,
-                har.originalname,
             );
 
             await moveMatchingFilesToUseless(
@@ -139,9 +152,10 @@ app.post(
 
             await scaleAndConvertImages(zipExtractPath, maxWidth, quality);
 
-            await cleanCss(zipExtractPath);
-
-            await replaceImageExtensionsToWebp(zipExtractPath);
+            await renamePhpToHtml(zipExtractPath, async () => {
+                await cleanCss(zipExtractPath);
+                await replaceImageExtensionsToWebp(zipExtractPath);
+            });
 
             const zippedFilePath = await zipFolder(zipExtractPath);
             logger.info(`Zipped processed folder: ${zippedFilePath}`);
@@ -151,13 +165,6 @@ app.post(
                 message: 'Processing complete.',
                 zipUrl: `/outputs/${zipFileName}`,
             });
-
-            // res.json({
-            //     message: 'Files uploaded and verified',
-            //     successfullURLsFile: outputFile,
-            //     extractedFolder: zipExtractPath,
-            //     listOfSuccessfullURLs: urlsWith200,
-            // });
         } catch (err) {
             logger.error(`Unexpected error: ${err.message}`);
             return res

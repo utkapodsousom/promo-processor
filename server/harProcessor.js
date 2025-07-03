@@ -25,8 +25,6 @@ function extractSuccessfullURLs(harData) {
         }
     }
 
-    console.log(successfulURLs);
-
     return removeBaseFromSuccessfullURLs(successfulURLs).splice(1); // strip the first empty item
 }
 

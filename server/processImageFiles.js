@@ -38,18 +38,22 @@ async function scaleAndConvertImages(baseDir, maxWidth, quality) {
                 );
             }
 
-            if (ext === '.webp') continue;
-
             const desiredWebpPath = path.join(
                 imageDir,
                 `${imageName.split('.')[0]}.webp`,
             );
             const uniqueWebpPath = await getUniqueWebpPath(desiredWebpPath);
 
-            await image
-                .resize({ width: maxWidth })
-                .webp({ quality: quality })
-                .toFile(uniqueWebpPath);
+            if (ext === '.webp') {
+                await image
+                    .resize({ width: maxWidth })
+                    .toFile(uniqueWebpPath);
+            } else {
+                await image
+                    .resize({ width: maxWidth })
+                    .webp({ quality: quality })
+                    .toFile(uniqueWebpPath);
+            }
 
             logger.info(
                 `[CONVERTED] ${path.relative(baseDir, filePath)} - ${path.relative(baseDir, uniqueWebpPath)}`,
