@@ -14,7 +14,7 @@ const {
     removeEmptyDirectories,
 } = require('./server/processFilesInBaseDir');
 const { scaleAndConvertImages } = require('./server/processImageFiles');
-const { updateHtmlToUseWebp } = require('./server/htmlProcessor');
+const { replaceImageExtensionsToWebp } = require('./server/htmlCssProcessor');
 const { cleanCss } = require('./server/cleanCss');
 
 const app = express();
@@ -134,9 +134,9 @@ app.post(
 
             await scaleAndConvertImages(zipExtractPath, maxWidth, quality);
 
-            // await updateHtmlToUseWebp(zipExtractPath);
-
             await cleanCss(zipExtractPath);
+
+            await replaceImageExtensionsToWebp(zipExtractPath);
 
             res.json({
                 message: 'Files uploaded and verified',

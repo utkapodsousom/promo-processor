@@ -1,14 +1,16 @@
 const fs = require('fs/promises');
 const path = require('path');
 const cheerio = require('cheerio');
+const logger = require('../utils/logger');
 
 /**
  * Replaces image references in index.html with .webp versions
  * @param {string} baseDir - Path to the extracted directory
  * @returns {Promise<void>}
  */
-async function updateHtmlToUseWebp(baseDir) {
+async function replaceImageExtensionsToWebp(baseDir) {
     const indexPath = path.join(baseDir, 'index.html');
+    const cssPath = path.join(baseDir, 'cleaned.css');
 
     try {
         const html = await fs.readFile(indexPath, 'utf-8');
@@ -45,10 +47,19 @@ async function updateHtmlToUseWebp(baseDir) {
         // Save updated HTML back to index.html
         await fs.writeFile(indexPath, $.html(), 'utf-8');
 
-        console.log(`[UPDATED] index.html references converted to .webp`);
+        logger.info(`[UPDATED] index.html references converted to .webp`);
     } catch (err) {
-        console.warn(`[SKIPPED] Could not update index.html - ${err.message}`);
+        logger.error(`[SKIPPED] Could not update index.html - ${err.message}`);
+    }
+
+    try {
+        const css = await fs.readFile(cssPath, 'utf-8');
+        const updatedCss = css.replace(/\.(jpe?g|png)(?=[)"'\s])/gi, '.webp');
+        await fs.writeFile(cssPath, updatedCss, 'utf-8');
+        logger.info('[UPDATE] cleaned.css image paths converted to .webp');
+    } catch (err) {
+        logger.error(`[ERROR] Failed to update cleaned.css: ${err.message}`);
     }
 }
 
-module.exports = { updateHtmlToUseWebp };
+module.exports = { replaceImageExtensionsToWebp };
