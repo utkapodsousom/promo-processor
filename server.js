@@ -16,11 +16,13 @@ const {
 const { scaleAndConvertImages } = require('./server/processImageFiles');
 const { replaceImageExtensionsToWebp } = require('./server/htmlCssProcessor');
 const { cleanCss } = require('./server/cleanCss');
+const { zipFolder } = require('./server/zipFolder');
 
 const app = express();
 
 app.use(express.static('public'));
 app.use(express.urlencoded({ extended: true }));
+app.use('/outputs', express.static('outputs'));
 
 /**
  * Custom multer storage to preserve original file extension.
@@ -119,6 +121,9 @@ app.post(
 
             const urlsWith200 = extractSuccessfullURLs(harContent);
             logger.info(`Extracted ${urlsWith200.length} successfull URLs`);
+            sendLogToClients(
+                `Extracted ${urlsWith200.length} successfull URLs`,
+            );
             const outputFile = await saveUrlsToFile(
                 urlsWith200,
                 har.originalname,
@@ -138,12 +143,21 @@ app.post(
 
             await replaceImageExtensionsToWebp(zipExtractPath);
 
+            const zippedFilePath = await zipFolder(zipExtractPath);
+            logger.info(`Zipped processed folder: ${zippedFilePath}`);
+
+            const zipFileName = path.basename(zippedFilePath);
             res.json({
-                message: 'Files uploaded and verified',
-                successfullURLsFile: outputFile,
-                extractedFolder: zipExtractPath,
-                listOfSuccessfullURLs: urlsWith200,
+                message: 'Processing complete.',
+                zipUrl: `/outputs/${zipFileName}`,
             });
+
+            // res.json({
+            //     message: 'Files uploaded and verified',
+            //     successfullURLsFile: outputFile,
+            //     extractedFolder: zipExtractPath,
+            //     listOfSuccessfullURLs: urlsWith200,
+            // });
         } catch (err) {
             logger.error(`Unexpected error: ${err.message}`);
             return res
@@ -152,6 +166,36 @@ app.post(
         }
     },
 );
+
+const logSubscribers = [];
+
+app.get('/events', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
+    res.flushHeaders?.(); // optional, helpful with some proxies
+    res.write(`data: Connected to log stream\n\n`); // <-- this helps keep connection alive
+
+    logSubscribers.push(res);
+    req.on('close', () => {
+        const index = logSubscribers.indexOf(res);
+        if (index !== -1) logSubscribers.splice(index, 1);
+    });
+});
+
+// Keep SSE connection alive
+setInterval(() => {
+    logSubscribers.forEach((res) => {
+        res.write(': keep-alive\n\n');
+    });
+}, 30000);
+
+function sendLogToClients(message) {
+    logSubscribers.forEach((sub) => {
+        sub.write(`data: ${message}\n\n`);
+    });
+}
 
 app.listen(3000, () => {
     logger.info('Server listening at http://localhost:3000');

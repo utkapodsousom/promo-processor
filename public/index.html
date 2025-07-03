@@ -5,26 +5,52 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pro Cleaner 9000</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
 <body>
     <h1>Upload a file:</h1>
-    <form action="/upload" method="post" enctype="multipart/form-data">
-        <label for="zipfile">Upload ZIP file</label>
-        <input type="file" name="zipfile" id="zipfile" required />
-        <label for="harfile">Upload HAR file</label>
-        <input type="file" name="harfile" id="harfile" required />
+    <div x-data="uploadStatus">
+        <form id="uploadForm" @submit.prevent="submitUpload">
+            <!-- file fields -->
+            <input type="file" name="zipfile" required>
+            <input type="file" name="harfile" required>
 
-        <fieldset>
-            <legend>Image Processing Settings</legend>
-            <label for="maxWidth">Max Image Width (px):</label>
-            <input type="number" name="maxWidth" id="maxWidth" min="1" value="1200" required /><br /><br>
-            <label for="quality">Compression Quality (1–100):</label>
-            <input type="number" name="quality" id="quality" min="1" max="100" value="90" required /><br /><br>
-        </fieldset>
+            <fieldset>
+                <legend>Image Processing Settings</legend>
+                <label for="maxWidth">Max Image Width (px):</label>
+                <input type="number" name="maxWidth" id="maxWidth" min="1" value="1200" required /><br /><br>
+                <label for="quality">Compression Quality (1–100):</label>
+                <input type="number" name="quality" id="quality" min="1" max="100" value="90" required /><br /><br>
+            </fieldset>
+            <button type="submit">Upload</button>
+        </form>
 
-        <button type="submit">Upload files</button>
-    </form>
+        <template x-if="success">
+            <div>
+                <a :href="zipUrl" x-text="zipUrl ? '⬇️ Download Processed ZIP' : ''" download></a>
+            </div>
+        </template>
+    </div>
+    <!-- <div x-data="uploadStatus" class="upload-status">
+        <form id="uploadForm" @submit.prevent="submitUpload" enctype="multipart/form-data">
+            <label for="zipfile">Upload ZIP file</label>
+            <input type="file" name="zipfile" id="zipfile" required />
+            <label for="harfile">Upload HAR file</label>
+            <input type="file" name="harfile" id="harfile" required />
+
+            <fieldset>
+                <legend>Image Processing Settings</legend>
+                <label for="maxWidth">Max Image Width (px):</label>
+                <input type="number" name="maxWidth" id="maxWidth" min="1" value="1200" required /><br /><br>
+                <label for="quality">Compression Quality (1–100):</label>
+                <input type="number" name="quality" id="quality" min="1" max="100" value="90" required /><br /><br>
+            </fieldset>
+
+            <button type="submit">Upload files</button>
+        </form>
+    </div> -->
+    <script src="script.js"></script>
 </body>
 
 </html>
