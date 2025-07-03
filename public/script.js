@@ -23,12 +23,33 @@
                     this.success = true;
 
                     form.reset();
-                    fileNameEls.forEach(el => {
+                    fileNameEls.forEach((el) => {
                         el.textContent = 'No file chosen';
                     });
                 } catch (err) {
                     alert(`Upload error: ${err.message}`);
                 }
+            },
+        }));
+
+        Alpine.data('logStreamer', () => ({
+            log: '',
+
+            init() {
+                const source = new EventSource('/events');
+
+                source.onmessage = (e) => {
+                    this.log += e.data + '\n';
+                    this.$nextTick(() => {
+                        const el = this.$el.querySelector('pre');
+                        el.scrollTop = el.scrollHeight; // auto-scroll
+                    });
+                };
+
+                source.onerror = () => {
+                    this.log += '\n[Connection to log stream lost.]\n';
+                    source.close();
+                };
             },
         }));
     });

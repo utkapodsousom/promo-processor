@@ -1,30 +1,39 @@
-// @ts-check
-const winston = require('winston');
-const path = require('path');
+const { createLogger, format, transports } = require('winston');
 
-const logFormat = winston.format.printf(({ level, message, timestamp }) => {
-    return `[${level.toUpperCase()}] ${timestamp} - ${message}`;
-});
+let broadcastLogFn = null; // Placeholder
 
-const logger = winston.createLogger({
+const logger = createLogger({
     level: 'info',
-    format: winston.format.combine(winston.format.timestamp(), logFormat),
+    format: format.combine(
+        format.timestamp({ format: 'HH:mm:ss' }),
+        format.printf(
+            (info) =>
+                `${info.timestamp} [${info.level.toUpperCase()}] ${info.message}`,
+        ),
+    ),
     transports: [
-        new winston.transports.Console({
-            format: winston.format.combine(
-                winston.format.colorize(),
-                winston.format.timestamp(),
-                logFormat,
-            ),
-        }),
-        new winston.transports.File({
-            filename: path.join(__dirname, '../logs/error.log'),
-            level: 'error',
-        }),
-        new winston.transports.File({
-            filename: path.join(__dirname, '../logs/combined.log'),
-        }),
+        new transports.File({ filename: 'logs/app.log' }),
+        new transports.Console(),
     ],
 });
+
+// 👇 Inject external listener (used by SSE route)
+logger.setBroadcastFunction = (fn) => {
+    broadcastLogFn = fn;
+};
+
+// 👇 Call external function if defined
+logger.on('data', (log) => {
+    if (broadcastLogFn) broadcastLogFn(log);
+});
+
+const originalLog = logger.log.bind(logger);
+logger.log = (...args) => {
+    const info = args[1] || args[0]; // level + message or just message
+    if (broadcastLogFn && typeof info === 'string') {
+        broadcastLogFn(`[LOG] ${info}`);
+    }
+    return originalLog(...args);
+};
 
 module.exports = logger;

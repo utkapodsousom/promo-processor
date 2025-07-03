@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
         integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg=="
         crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="style.css">
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
@@ -78,11 +79,15 @@
                 </template>
             </div>
         </div>
+        <div class="section" x-show="log.length > 0" x-data="logStreamer">
+            <div class="box">
+                <h5 class="title is-5">Logs:</h5>
+                <pre class="log" x-text="log"></pre>
+            </div>
+        </div>
+
     </div>
     <script src="script.js"></script>
-    <script>
-        
-    </script>
 </body>
 
 </html>

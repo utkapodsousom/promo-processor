@@ -53,6 +53,35 @@ async function isZipFile(filePath) {
     return buffer[0] === 0x50 && buffer[1] === 0x4b;
 }
 
+const logSubscribers = [];
+
+app.get('/events', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
+    res.write('\n');
+    logSubscribers.push(res);
+
+    req.on('close', () => {
+        const i = logSubscribers.indexOf(res);
+        if (i !== -1) logSubscribers.splice(i, 1);
+    });
+});
+
+// This sends logs to clients
+logger.setBroadcastFunction((msg) => {
+    const text =
+        typeof msg === 'string'
+            ? msg
+            : `${msg.timestamp} [${msg.level.toUpperCase()}] ${msg.message}` ||
+              JSON.stringify(msg);
+
+    for (const res of logSubscribers) {
+        res.write(`data: ${text}\n\n`);
+    }
+});
+
 // Serve error.html manually at /error
 app.get('/error', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'error.html'));
@@ -138,9 +167,6 @@ app.post(
             logger.info(
                 `Merged ${urlsWith200.length} total referenced URLs (HAR + CSS)`,
             );
-            sendLogToClients(
-                `Extracted ${urlsWith200.length} successfull URLs`,
-            );
 
             await moveMatchingFilesToUseless(
                 zipExtractPath,
@@ -173,36 +199,6 @@ app.post(
         }
     },
 );
-
-const logSubscribers = [];
-
-app.get('/events', (req, res) => {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-
-    res.flushHeaders?.(); // optional, helpful with some proxies
-    res.write(`data: Connected to log stream\n\n`); // <-- this helps keep connection alive
-
-    logSubscribers.push(res);
-    req.on('close', () => {
-        const index = logSubscribers.indexOf(res);
-        if (index !== -1) logSubscribers.splice(index, 1);
-    });
-});
-
-// Keep SSE connection alive
-setInterval(() => {
-    logSubscribers.forEach((res) => {
-        res.write(': keep-alive\n\n');
-    });
-}, 30000);
-
-function sendLogToClients(message) {
-    logSubscribers.forEach((sub) => {
-        sub.write(`data: ${message}\n\n`);
-    });
-}
 
 app.listen(3000, () => {
     logger.info('Server listening at http://localhost:3000');
