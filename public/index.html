@@ -5,52 +5,97 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pro Cleaner 9000</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+        integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 
 <body>
-    <h1>Upload a file:</h1>
-    <div x-data="uploadStatus">
-        <form id="uploadForm" @submit.prevent="submitUpload">
-            <!-- file fields -->
-            <input type="file" name="zipfile" required>
-            <input type="file" name="harfile" required>
+    <div class="container">
+        <div class="section">
+            <h1 class="title">Upload a file:</h1>
+            <div x-data="uploadStatus">
+                <form class="box" id="uploadForm" @submit.prevent="submitUpload">
+                    <!-- file fields -->
+                    <div class="block">
+                        <div class="file is-info has-name">
+                            <label class="file-label">
+                                <input class="file-input" type="file" name="zipfile" required>
+                                <span class="file-cta">
+                                    <span class="file-icon">
+                                        <i class="fas fa-upload"></i>
+                                    </span>
+                                    <span class="file-label">Select ZIP file:</span>
+                                </span>
+                                <span class="file-name">No file uploaded</span>
+                            </label>
+                        </div>
+                        <div class="file is-info has-name">
+                            <label class="file-label">
+                                <input class="file-input" type="file" name="harfile" required>
+                                <span class="file-cta">
+                                    <span class="file-icon">
+                                        <i class="fas fa-upload"></i>
+                                    </span>
+                                    <span class="file-label">Select HAR file:</span>
+                                </span>
+                                <span class="file-name">No file uploaded</span>
+                            </label>
+                        </div>
+                    </div>
 
-            <fieldset>
-                <legend>Image Processing Settings</legend>
-                <label for="maxWidth">Max Image Width (px):</label>
-                <input type="number" name="maxWidth" id="maxWidth" min="1" value="1200" required /><br /><br>
-                <label for="quality">Compression Quality (1–100):</label>
-                <input type="number" name="quality" id="quality" min="1" max="100" value="90" required /><br /><br>
-            </fieldset>
-            <button type="submit">Upload</button>
-        </form>
+                    <div class="block">
+                        <h3 class="title is-5">Image Processing Settings</h3>
+                        <div class="field">
+                            <label class="label">Max image width (px):</label>
+                            <div class="control">
+                                <input class="input" type="number" name="maxWidth" id="maxWidth" min="1" value="1200"
+                                    required>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="label">Compression quality (1-100):</label>
+                            <div class="control">
+                                <input class="input" type="number" name="quality" id="quality" min="1" max="100"
+                                    value="90" required>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="button is-primary" type="submit">Upload</button>
+                </form>
 
-        <template x-if="success">
-            <div>
-                <a :href="zipUrl" x-text="zipUrl ? '⬇️ Download Processed ZIP' : ''" download></a>
+                <template x-if="success">
+                    <div>
+                        <a class="button is-link" :href="zipUrl">
+                            <span class="icon is-small">
+                                <i class="fa fa-download"></i>
+                            </span>
+                            <span x-text="zipUrl ? 'Download processed ZIP' : ''"></span>
+                        </a>
+                    </div>
+                </template>
             </div>
-        </template>
+        </div>
     </div>
-    <!-- <div x-data="uploadStatus" class="upload-status">
-        <form id="uploadForm" @submit.prevent="submitUpload" enctype="multipart/form-data">
-            <label for="zipfile">Upload ZIP file</label>
-            <input type="file" name="zipfile" id="zipfile" required />
-            <label for="harfile">Upload HAR file</label>
-            <input type="file" name="harfile" id="harfile" required />
-
-            <fieldset>
-                <legend>Image Processing Settings</legend>
-                <label for="maxWidth">Max Image Width (px):</label>
-                <input type="number" name="maxWidth" id="maxWidth" min="1" value="1200" required /><br /><br>
-                <label for="quality">Compression Quality (1–100):</label>
-                <input type="number" name="quality" id="quality" min="1" max="100" value="90" required /><br /><br>
-            </fieldset>
-
-            <button type="submit">Upload files</button>
-        </form>
-    </div> -->
     <script src="script.js"></script>
+    <script>
+        const fileInputs = document.querySelectorAll('input[type="file"]');
+        fileInputs.forEach(input => {
+            input.addEventListener("change", () => {
+                const fileNameContainer = input.closest("label")?.querySelector(".file-name");
+                if (!fileNameContainer) return;
+
+                const files = Array.from(input.files);
+                if (files.length > 0) {
+                    fileNameContainer.textContent = files.map(f => f.name).join(", ");
+                } else {
+                    fileNameContainer.textContent = "No file chosen";
+                }
+            });
+        });
+    </script>
 </body>
 
 </html>
