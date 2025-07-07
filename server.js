@@ -13,7 +13,7 @@ const { scaleAndConvertImages } = require('./server/processImageFiles');
 const { replaceImageExtensionsToWebp } = require('./server/htmlCssProcessor');
 const { cleanCss } = require('./server/cleanCss');
 const { zipFolder } = require('./server/zipFolder');
-const { renamePhpToHtml } = require('./utils/swapIndexPhp');
+const { renamePhpToHtml, renameHtmlToPhp } = require('./utils/renamer');
 const { extractCssImageUrls } = require('./server/extractCssImageUrls');
 const {
     extractHtmlBackgroundUrls,
@@ -59,8 +59,9 @@ app.get('/events', (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders(); // ensures headers are sent immediately
 
-    res.write('\n');
+    res.write('\n'); // keeps the connection open
     logSubscribers.push(res);
 
     req.on('close', () => {
@@ -102,6 +103,7 @@ app.post('/logs/clear', async (req, res) => {
 
 const ignoreItems = [
     'index.html',
+    'index.php',
     'backfix.js',
     'form',
     'comment-widget',
@@ -145,6 +147,9 @@ app.post(
                 zip.originalname,
             );
             logger.info(`ZIP file extracted to: ${zipExtractPath}`);
+
+            await renamePhpToHtml(zipExtractPath);
+            logger.info('Renamed index.php to index.html');
 
             const outputPath = path.resolve('outputs', 'puppeteer-urls.txt');
             const urlsFromPuppeteer = await collect200Responses(
@@ -193,10 +198,11 @@ app.post(
 
             await scaleAndConvertImages(zipExtractPath, maxWidth, quality);
 
-            await renamePhpToHtml(zipExtractPath, async () => {
-                await cleanCss(zipExtractPath);
-                await replaceImageExtensionsToWebp(zipExtractPath);
-            });
+            await cleanCss(zipExtractPath);
+            await replaceImageExtensionsToWebp(zipExtractPath);
+
+            await renameHtmlToPhp(zipExtractPath);
+            logger.info('Renamed index.html to index.php');
 
             const zippedFilePath = await zipFolder(zipExtractPath);
             logger.info(`Zipped processed folder: ${zippedFilePath}`);

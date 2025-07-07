@@ -1,7 +1,6 @@
 const puppeteer = require('puppeteer');
 const express = require('express');
 const http = require('http');
-const path = require('path');
 const fs = require('fs/promises');
 const logger = require('../utils/logger');
 
@@ -34,6 +33,7 @@ async function startTempServer(baseDir) {
 async function collect200Responses(baseDir, outputFile) {
     const { server, url } = await startTempServer(baseDir);
     const browser = await puppeteer.launch({ headless: 'new' });
+    console.log('executable path: ', puppeteer.executablePath());
     const page = await browser.newPage();
 
     const successfullURLs = new Set();

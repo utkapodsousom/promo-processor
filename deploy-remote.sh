@@ -10,17 +10,14 @@ SERVICE_NAME="$APP_NAME.service"
 echo "🚀 Starting deployment..."
 
 # Ensure target directories exist
-sudo mkdir -p $APP_DIR/logs $APP_DIR/uploads $APP_DIR/outputs
-sudo chown -R $USER:$USER $APP_DIR
-
-# Copy backend/server files to /opt/myapp
-echo "📁 Syncing backend files..."
-rsync -av --exclude='node_modules' ./ $APP_DIR
+sudo mkdir -p $APP_DIR/logs $APP_DIR/uploads $APP_DIR/outputs $APP_DIR/extracted 
+sudo chown -R www-data:www-data $APP_DIR/uploads $APP_DIR/outputs $APP_DIR/extracted 
+sudo chmod -R 755 uploads outputs extracted
 
 # Install or update dependencies
 echo "📦 Installing dependencies..."
 cd $APP_DIR
-npm install --production
+npm install
 
 # Copy static frontend files to /var/www/html
 echo "🌐 Updating frontend files..."
