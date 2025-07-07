@@ -56,8 +56,8 @@
                     });
                 };
 
-                source.onerror = () => {
-                    this.log += '\n[Connection to log stream lost.]\n';
+                source.ondone = (e) => {
+                    this.log += '\nLogs finished\n';
                     source.close();
                 };
             },
