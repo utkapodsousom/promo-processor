@@ -4,10 +4,19 @@
         Alpine.data('uploadStatus', () => ({
             zipUrl: '',
             success: false,
+            loading: false,
+            zipSelected: false,
+
+            updateZipStatus(event) {
+                this.zipSelected = event.target.files.length > 0;
+            },
 
             async submitUpload() {
+                if (!this.zipSelected) return;
+
                 const form = document.getElementById('uploadForm');
                 const formData = new FormData(form);
+                this.loading = true;
 
                 try {
                     const response = await fetch('/upload', {
@@ -23,11 +32,14 @@
                     this.success = true;
 
                     form.reset();
+                    this.zipSelected = false;
                     document.querySelectorAll('.file-name').forEach((el) => {
                         el.textContent = 'No file chosen';
                     });
                 } catch (err) {
                     console.error(`Upload error: ${err.message}`);
+                } finally {
+                    this.loading = false;
                 }
             },
         }));

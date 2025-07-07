@@ -23,7 +23,7 @@
                     <div class="block">
                         <div class="file is-info has-name">
                             <label class="file-label">
-                                <input class="file-input" type="file" name="zipfile" required>
+                                <input class="file-input" type="file" name="zipfile" accept=".zip" @change="updateZipStatus" required>
                                 <span class="file-cta">
                                     <span class="file-icon">
                                         <i class="fas fa-upload"></i>
@@ -52,7 +52,10 @@
                             </div>
                         </div>
                     </div>
-                    <button class="button is-primary" type="submit">Upload</button>
+                    <button class="button is-primary" type="submit" :disabled="!zipSelected || loading">
+                        <span x-show="!loading">Upload</span>
+                        <span x-show="loading">Uploading...</span>
+                    </button>
                 </form>
 
                 <template x-if="success">
