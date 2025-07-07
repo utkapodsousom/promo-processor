@@ -4,8 +4,6 @@ const fs = require('fs/promises');
 const fsExtra = require('fs-extra');
 const path = require('path');
 const logger = require('./utils/logger');
-const { parseHarFile } = require('./server/harParser');
-const { extractSuccessfullURLs } = require('./server/harProcessor');
 const { extractZipFile } = require('./server/zipExtractor');
 const {
     moveMatchingFilesToUseless,
@@ -20,6 +18,7 @@ const { extractCssImageUrls } = require('./server/extractCssImageUrls');
 const {
     extractHtmlBackgroundUrls,
 } = require('./server/extractHtmlBackgroundUrls');
+const { collect200Responses } = require('./server/puppeteerCollector');
 
 const app = express();
 
@@ -116,23 +115,19 @@ const ignoreItems = [
 
 app.post(
     '/upload',
-    upload.fields([
-        { name: 'zipfile', maxCount: 1 },
-        { name: 'harfile', maxCount: 1 },
-    ]),
+    upload.fields([{ name: 'zipfile', maxCount: 1 }]),
     async (req, res) => {
         try {
             const zip = req.files?.zipfile?.[0];
-            const har = req.files?.harfile?.[0];
-            const maxWidth = parseInt(req.body.maxWidth, 10) || 1200;
-            const quality = parseInt(req.body.quality, 10) || 85;
+            const maxWidth = parseInt(req.body?.maxWidth, 10) || 1200;
+            const quality = parseInt(req.body?.quality, 10) || 85;
 
-            if (!zip || !har) {
-                logger.error('Missing ZIP or HAR file');
+            if (!zip) {
+                logger.error('Missing ZIP file');
                 return res
                     .status(400)
                     .redirect(
-                        `/error?message=${encodeURIComponent('Both ZIP and HAR files are required.')}`,
+                        `/error?message=${encodeURIComponent('ZIP file is required.')}`,
                     );
             }
 
@@ -151,20 +146,10 @@ app.post(
             );
             logger.info(`ZIP file extracted to: ${zipExtractPath}`);
 
-            let harContent;
-            try {
-                harContent = await parseHarFile(har.path);
-                logger.info(
-                    `Parsed HAR file successfully: ${har.originalname}`,
-                );
-            } catch (err) {
-                logger.error(`HAR file error: ${err.message}`);
-                return res.redirect(
-                    `/error?message=${encodeURIComponent(err.message)}`,
-                );
-            }
+            const outputPath = path.resolve('outputs', 'puppeteer-urls.txt');
+            const urlsFromPuppeteer = await collect200Responses(zipExtractPath, outputPath);
+            logger.info(`Collected ${urlsFromPuppeteer.length} URLs from Puppeteer`);
 
-            const urlsFromHAR = extractSuccessfullURLs(harContent);
             const urlsFromCSS = await extractCssImageUrls(
                 zipExtractPath,
                 ignoreItems,
@@ -175,11 +160,11 @@ app.post(
             );
 
             const urlsWith200 = [
-                ...new Set([...urlsFromHAR, ...urlsFromCSS, ...htmlBgUrls]),
+                ...new Set([...urlsFromPuppeteer, ...urlsFromCSS, ...htmlBgUrls]),
             ];
 
             logger.info(
-                `Merged ${urlsWith200.length} total referenced URLs (HAR + CSS)`,
+                `Merged ${urlsWith200.length} total referenced URLs (PUPRT + CSS)`,
             );
 
             await moveMatchingFilesToUseless(

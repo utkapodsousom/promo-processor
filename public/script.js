@@ -23,11 +23,11 @@
                     this.success = true;
 
                     form.reset();
-                    fileNameEls.forEach((el) => {
+                    document.querySelectorAll('.file-name').forEach((el) => {
                         el.textContent = 'No file chosen';
                     });
                 } catch (err) {
-                    alert(`Upload error: ${err.message}`);
+                    console.error(`Upload error: ${err.message}`);
                 }
             },
         }));

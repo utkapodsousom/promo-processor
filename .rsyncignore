@@ -1,0 +1,7 @@
+.git
+.prettierrc
+package-lock.json
+.env
+.gitignore
+.prettierignore
+node_modules

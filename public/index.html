@@ -18,7 +18,7 @@
         <div class="section">
             <h1 class="title">Upload files:</h1>
             <div x-data="uploadStatus">
-                <form class="box" id="uploadForm" @submit.prevent="submitUpload">
+                <form class="box" id="uploadForm" @submit.prevent="submitUpload" method="post" enctype="multipart/form-data">
                     <!-- file fields -->
                     <div class="block">
                         <div class="file is-info has-name">
@@ -29,18 +29,6 @@
                                         <i class="fas fa-upload"></i>
                                     </span>
                                     <span class="file-label">Select ZIP file:</span>
-                                </span>
-                                <span class="file-name">No file chosen</span>
-                            </label>
-                        </div>
-                        <div class="file is-info has-name">
-                            <label class="file-label">
-                                <input class="file-input" type="file" name="harfile" required>
-                                <span class="file-cta">
-                                    <span class="file-icon">
-                                        <i class="fas fa-upload"></i>
-                                    </span>
-                                    <span class="file-label">Select HAR file:</span>
                                 </span>
                                 <span class="file-name">No file chosen</span>
                             </label>
