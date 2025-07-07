@@ -147,8 +147,13 @@ app.post(
             logger.info(`ZIP file extracted to: ${zipExtractPath}`);
 
             const outputPath = path.resolve('outputs', 'puppeteer-urls.txt');
-            const urlsFromPuppeteer = await collect200Responses(zipExtractPath, outputPath);
-            logger.info(`Collected ${urlsFromPuppeteer.length} URLs from Puppeteer`);
+            const urlsFromPuppeteer = await collect200Responses(
+                zipExtractPath,
+                outputPath,
+            );
+            logger.info(
+                `Collected ${urlsFromPuppeteer.length} URLs from Puppeteer`,
+            );
 
             const urlsFromCSS = await extractCssImageUrls(
                 zipExtractPath,
@@ -160,16 +165,27 @@ app.post(
             );
 
             const urlsWith200 = [
-                ...new Set([...urlsFromPuppeteer, ...urlsFromCSS, ...htmlBgUrls]),
+                ...new Set([
+                    ...urlsFromPuppeteer,
+                    ...urlsFromCSS,
+                    ...htmlBgUrls,
+                ]),
             ];
 
             logger.info(
                 `Merged ${urlsWith200.length} total referenced URLs (PUPRT + CSS)`,
             );
 
+            // Strip ignored folders from the successful URL list
+            const filteredUrls = urlsWith200.filter((url) => {
+                return !ignoreItems.some((ignored) =>
+                    url.startsWith(ignored + '/'),
+                );
+            });
+
             await moveMatchingFilesToUseless(
                 zipExtractPath,
-                urlsWith200,
+                filteredUrls,
                 ignoreItems,
             ); // or true for dry run
 
