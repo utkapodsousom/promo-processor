@@ -21,18 +21,31 @@ async function cleanCss(baseDir) {
         const $ = cheerio.load(html);
 
         // Load inline or external JS
-        const scriptRegex =
+        const scriptSrcRegex =
             /<script\s[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi;
-        const jsFiles = [];
+        const linkedJsPaths = [];
         let match;
-        while ((match = scriptRegex.exec(html)) !== null) {
+        while ((match = scriptSrcRegex.exec(html)) !== null) {
             const jsPath = match[1];
             const resolvedPath = path.resolve(baseDir, jsPath);
-            jsFiles.push(resolvedPath);
+            linkedJsPaths.push(resolvedPath);
         }
 
-        const jsContent = await Promise.all(
-            jsFiles.map((file) => fs.readFile(file, 'utf-8').catch(() => '')),
+        // Extract inline JS blocks
+        const inlineScriptRegex = /<script[^>]*>([\s\S]*?)<\/script>/gi;
+        const inlineJsBlocks = [];
+        let jsMatch;
+        while ((jsMatch = inlineScriptRegex.exec(html)) !== null) {
+            const jsContent = jsMatch[1].trim();
+            if (jsContent.length > 0) {
+                inlineJsBlocks.push(jsContent);
+            }
+        }
+
+        const linkedJsContent = await Promise.all(
+            linkedJsPaths.map((file) =>
+                fs.readFile(file, 'utf-8').catch(() => ''),
+            ),
         );
 
         // Clean linked CSS files
@@ -48,7 +61,14 @@ async function cleanCss(baseDir) {
             const purgeResult = await new PurgeCSS().purge({
                 content: [
                     { raw: html, extension: 'html' },
-                    ...jsContent.map((raw) => ({ raw, extension: 'js' })),
+                    ...inlineJsBlocks.map((js) => ({
+                        raw: js,
+                        extension: 'js',
+                    })),
+                    ...linkedJsContent.map((js) => ({
+                        raw: js,
+                        extension: 'js',
+                    })),
                 ],
                 css: cssLinks,
             });
