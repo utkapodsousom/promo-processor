@@ -33,6 +33,8 @@ async function scaleAndConvertImages(baseDir, maxWidth, quality) {
                 const originalCopy = path.join(originalDir, imageName);
                 await fs.copyFile(filePath, originalCopy);
 
+                image.resize({ width: maxWidth });
+
                 logger.info(
                     `[RESIZED] ${path.relative(baseDir, filePath)} (original backed up)`,
                 );
@@ -45,14 +47,9 @@ async function scaleAndConvertImages(baseDir, maxWidth, quality) {
             const uniqueWebpPath = await getUniqueWebpPath(desiredWebpPath);
 
             if (ext === '.webp') {
-                await image
-                    .resize({ width: maxWidth })
-                    .toFile(uniqueWebpPath);
+                await image.toFile(uniqueWebpPath);
             } else {
-                await image
-                    .resize({ width: maxWidth })
-                    .webp({ quality: quality })
-                    .toFile(uniqueWebpPath);
+                await image.webp({ quality: quality }).toFile(uniqueWebpPath);
             }
 
             logger.info(

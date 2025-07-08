@@ -194,6 +194,7 @@ app.post(
                 ignoreItems,
             ); // or true for dry run
 
+
             await removeEmptyDirectories(zipExtractPath, '_useless');
 
             await scaleAndConvertImages(zipExtractPath, maxWidth, quality);
