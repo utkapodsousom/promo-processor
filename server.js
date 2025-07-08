@@ -149,7 +149,6 @@ app.post(
             logger.info(`ZIP file extracted to: ${zipExtractPath}`);
 
             await renamePhpToHtml(zipExtractPath);
-            logger.info('Renamed index.php to index.html');
 
             const outputPath = path.resolve('outputs', 'puppeteer-urls.txt');
             const urlsFromPuppeteer = await collect200Responses(
@@ -194,7 +193,6 @@ app.post(
                 ignoreItems,
             ); // or true for dry run
 
-
             await removeEmptyDirectories(zipExtractPath, '_useless');
 
             await scaleAndConvertImages(zipExtractPath, maxWidth, quality);
@@ -203,7 +201,6 @@ app.post(
             await replaceImageExtensionsToWebp(zipExtractPath);
 
             await renameHtmlToPhp(zipExtractPath);
-            logger.info('Renamed index.html to index.php');
 
             const zippedFilePath = await zipFolder(zipExtractPath);
             logger.info(`Zipped processed folder: ${zippedFilePath}`);

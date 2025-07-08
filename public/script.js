@@ -1,5 +1,4 @@
 (() => {
-    const fileNameEls = document.querySelectorAll('.file-name');
     document.addEventListener('alpine:init', () => {
         Alpine.data('uploadStatus', () => ({
             zipUrl: '',
