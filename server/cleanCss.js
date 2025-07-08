@@ -20,7 +20,22 @@ async function cleanCss(baseDir) {
         const html = await fs.readFile(indexPath, 'utf-8');
         const $ = cheerio.load(html);
 
-        // 1. Clean linked CSS files
+        // Load inline or external JS
+        const scriptRegex =
+            /<script\s[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi;
+        const jsFiles = [];
+        let match;
+        while ((match = scriptRegex.exec(html)) !== null) {
+            const jsPath = match[1];
+            const resolvedPath = path.resolve(baseDir, jsPath);
+            jsFiles.push(resolvedPath);
+        }
+
+        const jsContent = await Promise.all(
+            jsFiles.map((file) => fs.readFile(file, 'utf-8').catch(() => '')),
+        );
+
+        // Clean linked CSS files
         const cssLinks = $('link[rel="stylesheet"]')
             .map((_, el) => $(el).attr('href'))
             .get()
@@ -31,7 +46,10 @@ async function cleanCss(baseDir) {
 
         if (cssLinks.length > 0) {
             const purgeResult = await new PurgeCSS().purge({
-                content: [indexPath],
+                content: [
+                    { raw: html, extension: 'html' },
+                    ...jsContent.map((raw) => ({ raw, extension: 'js' })),
+                ],
                 css: cssLinks,
             });
 
@@ -40,7 +58,7 @@ async function cleanCss(baseDir) {
             logger.info(`[PURGE] Cleaned external CSS → ${cleanedCssFile}`);
         }
 
-        // 2. Clean <style> tags inline
+        // Clean <style> tags inline
         const styleTags = $('style').toArray();
         for (const styleTag of styleTags) {
             const originalCss = $(styleTag).html() || '';
@@ -58,7 +76,7 @@ async function cleanCss(baseDir) {
             }
         }
 
-        // 3. Remove old <link> and insert the new cleaned CSS link
+        // Remove old <link> and insert the new cleaned CSS link
         $('link[rel="stylesheet"]').remove();
 
         if (cleanedCss) {
