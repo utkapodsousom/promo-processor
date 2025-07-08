@@ -17,6 +17,8 @@
                 const formData = new FormData(form);
                 this.loading = true;
 
+                await Alpine.store('logStreamer')?.reconnect?.();
+
                 try {
                     const response = await fetch('/upload', {
                         method: 'POST',
@@ -45,6 +47,11 @@
 
         Alpine.data('logStreamer', () => ({
             log: '',
+            source: null,
+            reconnectDelay: 2000,
+            reconnectTimer: null,
+            maxAttempts: 10,
+            attemptCount: 0,
 
             async clearLogs() {
                 this.log = '';
@@ -56,21 +63,55 @@
                 }
             },
 
-            init() {
-                const source = new EventSource('/events');
+            connectLogStream() {
+                if (this.source) {
+                    this.source.close();
+                }
 
-                source.onmessage = (e) => {
+                this.source = new EventSource('/events');
+                this.attemptCount = 0;
+
+                this.source.onmessage = (e) => {
                     this.log += e.data + '\n';
                     this.$nextTick(() => {
                         const el = this.$el.querySelector('pre');
-                        el.scrollTop = el.scrollHeight; // auto-scroll
+                        el.scrollTop = el.scrollHeight;
                     });
                 };
 
-                source.ondone = (e) => {
-                    this.log += '\nLogs finished\n';
-                    source.close();
+                this.source.onerror = () => {
+                    this.log +=
+                        '[WARN] Log stream disconnected. Reconnecting...\n';
+                    this.source.close();
+                    this.source = null;
+                    this.scheduleReconnect();
                 };
+            },
+
+            scheduleReconnect() {
+                if (this.attemptCount >= this.maxAttempts) {
+                    this.log += '[ERROR] Max reconnection attempts reached.\n';
+                    return;
+                }
+
+                this.attemptCount++;
+                this.reconnectTimer = setTimeout(() => {
+                    this.connectLogStream();
+                }, this.reconnectDelay);
+            },
+
+            init() {
+                this.connectLogStream();
+            },
+
+            reconnect() {
+                this.clearLogs();
+
+                if (this.reconnectTimer) {
+                    clearTimeout(this.reconnectTimer);
+                }
+
+                this.connectLogStream();
             },
         }));
     });
