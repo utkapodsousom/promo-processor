@@ -19,6 +19,7 @@ const {
     extractHtmlBackgroundUrls,
 } = require('./server/extractHtmlBackgroundUrls');
 const { collect200Responses } = require('./server/puppeteerCollector');
+const { scanSpyScripts } = require('./utils/scanSpyScripts');
 
 const app = express();
 
@@ -199,6 +200,7 @@ app.post(
 
             await cleanCss(zipExtractPath);
             await replaceImageExtensionsToWebp(zipExtractPath);
+            await scanSpyScripts(zipExtractPath);
 
             await renameHtmlToPhp(zipExtractPath);
 
