@@ -33,7 +33,6 @@ async function startTempServer(baseDir) {
 async function collect200Responses(baseDir, outputFile) {
     const { server, url } = await startTempServer(baseDir);
     const browser = await puppeteer.launch({ headless: 'new' });
-    console.log('executable path: ', puppeteer.executablePath());
     const page = await browser.newPage();
 
     const successfullURLs = new Set();
@@ -58,6 +57,8 @@ async function collect200Responses(baseDir, outputFile) {
     try {
         try {
             await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
+            await autoScroll(page);
+            await new Promise((r) => setTimeout(r, 500));
         } catch (err) {
             looger.error('Puppeteer error:', err.message);
         } finally {
@@ -72,6 +73,29 @@ async function collect200Responses(baseDir, outputFile) {
     await fs.writeFile(outputFile, result.join('\n'), 'utf8');
 
     return result.splice(1); // strip the first empty item
+}
+
+/**
+ * Scrolls to the bottom of the page to trigger lazy-loading
+ * @param {import('puppeteer').Page} page
+ */
+async function autoScroll(page) {
+    await page.evaluate(async () => {
+        await new Promise((resolve) => {
+            let totalHeight = 0;
+            const distance = 200;
+            const timer = setInterval(() => {
+                const scrollHeight = document.body.scrollHeight;
+                window.scrollBy(0, distance);
+                totalHeight += distance;
+
+                if (totalHeight >= scrollHeight - window.innerHeight) {
+                    clearInterval(timer);
+                    resolve();
+                }
+            }, 100);
+        });
+    });
 }
 
 module.exports = { collect200Responses };
