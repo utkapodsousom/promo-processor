@@ -18,21 +18,29 @@
         <div class="section">
             <h1 class="title">Upload files:</h1>
             <div x-data="uploadStatus">
-                <form class="box" id="uploadForm" @submit.prevent="submitUpload" method="post" enctype="multipart/form-data">
+                <form class="box" id="uploadForm" @submit.prevent="submitUpload" method="post"
+                    enctype="multipart/form-data">
                     <!-- file fields -->
                     <div class="block">
-                        <div class="file is-info has-name">
+                        <div class="file is-info has-name" x-data="{isDragging: false}"
+                            @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging=false" @drop.prevent="isDragging=false; const files = $event.dataTransfer.files; if (files.length) {
+                            const input = $refs.zipInput;
+                            input.files = files;
+                            validateFile({ target: input })
+                        }" :class="{ 'drag-over': isDragging }">
                             <label class="file-label">
-                                <input class="file-input" type="file" name="zipfile" accept=".zip" @change="updateZipStatus" required>
+                                <input class="file-input" x-ref="zipInput" type="file" name="zipfile" accept=".zip"
+                                    @change="validateFile($event)" required>
                                 <span class="file-cta">
                                     <span class="file-icon">
                                         <i class="fas fa-upload"></i>
                                     </span>
-                                    <span class="file-label">Select ZIP file:</span>
+                                    <span class="file-label">Drag & Drop or Select ZIP file:</span>
                                 </span>
                                 <span class="file-name">No file chosen</span>
                             </label>
                         </div>
+                        <p class="help is-danger mt-1" x-text="errorMessage" x-show="errorMessage"></p>
                     </div>
 
                     <div class="block">
@@ -70,7 +78,7 @@
                 </template>
             </div>
         </div>
-        <div class="section" x-show="log.length > 0" x-data="logStreamer" x-ref="logComponent">
+        <div class="section" x-show="log.length > 0" x-data="logStreamer" x-ref="logComponent" x-cloak>
             <div class="box">
                 <h5 class="title is-5">Logs:</h5>
                 <pre class="block log" x-text="log"></pre>

@@ -33,6 +33,11 @@ async function startTempServer(baseDir) {
 async function collect200Responses(baseDir, outputFile) {
     const { server, url } = await startTempServer(baseDir);
     const browser = await puppeteer.launch({ headless: 'new' });
+    // const browser = await puppeteer.launch({
+    //     headless: 'new',
+    //     executablePath: '/opt/procleaner9000/chrome/linux-140.0.7281.0/chrome-linux64/chrome',
+    //     args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    // });
     const page = await browser.newPage();
 
     const successfullURLs = new Set();

@@ -1,4 +1,11 @@
+[x-cloak] {
+    display: none !important;
+}
 .log {
     max-height: 400px;
     overflow: auto;
+}
+.drag-over {
+    border: 3px dashed white;
+    border-radius: 10px;
 }

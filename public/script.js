@@ -5,9 +5,36 @@
             success: false,
             loading: false,
             zipSelected: false,
+            errorMessage: '',
 
-            updateZipStatus(event) {
-                this.zipSelected = event.target.files.length > 0;
+            validateFile(event) {
+                const file = event.target.files[0];
+                const allowedTypes = ['zip'];
+
+                if (!file) {
+                    this.errorMessage = '';
+                    this.zipSelected = false;
+                    return;
+                }
+
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (!allowedTypes.includes(ext)) {
+                    this.errorMessage =
+                        'Invalid file type. Please upload a .zip file.';
+                    event.target.value = ''; // clear the field
+                    this.zipSelected = false;
+                } else {
+                    this.errorMessage = '';
+                    this.zipSelected = true;
+                }
+
+                // update file name display
+                const fileNameContainer = event.target
+                    .closest('label')
+                    ?.querySelector('.file-name');
+                fileNameContainer.textContent = file
+                    ? file.name
+                    : 'No file chosen';
             },
 
             async submitUpload() {
@@ -17,7 +44,7 @@
                 const formData = new FormData(form);
                 this.loading = true;
 
-                await Alpine.store('logStreamer')?.reconnect?.();
+                Alpine.store('logStreamer')?.reconnect?.();
 
                 try {
                     const response = await fetch('/upload', {
@@ -117,21 +144,70 @@
     });
 
     const fileInputs = document.querySelectorAll('input[type="file"]');
-    fileInputs.forEach((input) => {
-        input.addEventListener('change', () => {
-            const fileNameContainer = input
-                .closest('label')
-                ?.querySelector('.file-name');
-            if (!fileNameContainer) return;
 
-            const files = Array.from(input.files);
-            if (files.length > 0) {
-                fileNameContainer.textContent = files
-                    .map((f) => f.name)
-                    .join(', ');
-            } else {
-                fileNameContainer.textContent = 'No file chosen';
-            }
+    fileInputs.forEach((input) => {
+        // Handle manual file selection
+        input.addEventListener('change', () => {
+            handleFileSelection(input);
         });
+
+        const dropZone = input.closest('.file');
+        if (dropZone) {
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+
+                const file = e.dataTransfer.files[0];
+                if (file && validateFileType(file, input.accept)) {
+                    input.files = e.dataTransfer.files;
+                    handleFileSelection(input);
+                } else {
+                    console.error(
+                        'Invalid file type. Please upload a .zip file',
+                    );
+                }
+            });
+        }
     });
+
+    /**
+     * Validates the file type against the accept attribute.
+     * @param {File} file
+     * @param {string} acceptedTypes
+     * @returns {boolean}
+     */
+    function validateFileType(file, acceptedTypes) {
+        const validExts = acceptedTypes
+            .split(',')
+            .map((type) => type.trim().replace('.', '').toLowerCase());
+        const fileExt = file.name.split('.').pop().toLowerCase();
+        return validExts.includes(fileExt);
+    }
+
+    /**
+     * Updates UI with selected file name
+     * @param {HTMLInputElement} input
+     */
+    function handleFileSelection(input) {
+        const fileNameContainer = input
+            .closest('label')
+            ?.querySelector('.file-name');
+        if (!fileNameContainer) return;
+
+        const files = Array.from(input.files);
+        if (files.length > 0) {
+            fileNameContainer.textContent = files.map((f) => f.name).join(', ');
+        } else {
+            fileNameContainer.textContent = 'No file chosen';
+        }
+    }
 })();
