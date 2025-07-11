@@ -181,16 +181,18 @@ app.post(
                 `Merged ${urlsWith200.length} total referenced URLs (PUPRT + CSS)`,
             );
 
-            // Strip ignored folders from the successful URL list
-            const filteredUrls = urlsWith200.filter((url) => {
-                return !ignoreItems.some((ignored) =>
-                    url.startsWith(ignored + '/'),
-                );
-            });
-            
+            // Decode URL-encoded paths for accurate file matching
+            const decodedUrls = urlsWith200
+                .map((url) => decodeURIComponent(url))
+                .filter((url) => {
+                    return !ignoreItems.some((ignored) =>
+                        url.startsWith(ignored + '/'),
+                    );
+                });
+
             await moveMatchingFilesToUseless(
                 zipExtractPath,
-                filteredUrls,
+                decodedUrls,
                 ignoreItems,
             ); // or true for dry run
 
