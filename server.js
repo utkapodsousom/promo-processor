@@ -20,6 +20,7 @@ const {
 } = require('./server/extractHtmlBackgroundUrls');
 const { collect200Responses } = require('./server/puppeteerCollector');
 const { scanSpyScripts } = require('./utils/scanSpyScripts');
+const ignoredItems = require('./utils/ignoredItems');
 
 const app = express();
 
@@ -105,20 +106,6 @@ app.post('/logs/clear', async (req, res) => {
     }
 });
 
-const ignoreItems = [
-    'index.html',
-    'index.php',
-    'backfix.js',
-    'form',
-    'comment-widget',
-    'crypto-widget',
-    'comments-fb',
-    'profit-widget',
-    'cheque',
-    'FoorbarW',
-    'StepsW',
-];
-
 app.post(
     '/upload',
     upload.fields([{ name: 'zipfile', maxCount: 1 }]),
@@ -170,11 +157,11 @@ app.post(
 
             const urlsFromCSS = await extractCssImageUrls(
                 zipExtractPath,
-                ignoreItems,
+                ignoredItems,
             );
             const htmlBgUrls = await extractHtmlBackgroundUrls(
                 zipExtractPath,
-                ignoreItems,
+                ignoredItems,
             );
 
             const urlsWith200 = [
@@ -193,7 +180,7 @@ app.post(
             const decodedUrls = urlsWith200
                 .map((url) => decodeURIComponent(url))
                 .filter((url) => {
-                    return !ignoreItems.some((ignored) =>
+                    return !ignoredItems.some((ignored) =>
                         url.startsWith(ignored + '/'),
                     );
                 });
@@ -201,7 +188,7 @@ app.post(
             await moveMatchingFilesToUseless(
                 zipExtractPath,
                 decodedUrls,
-                ignoreItems,
+                ignoredItems,
             ); // or true for dry run
 
             await removeEmptyDirectories(zipExtractPath, '_useless');

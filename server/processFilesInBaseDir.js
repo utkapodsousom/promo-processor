@@ -2,13 +2,14 @@
 const fs = require('fs/promises');
 const path = require('path');
 const logger = require('../utils/logger');
+const ignoredItems = require('../utils/ignoredItems');
 
 /**
  * Walks through directory recursively and returns all files.
  * @param {string} dir
  * @returns {Promise<string[]>}
  */
-async function walkFiles(dir, ignoreDirs = ['_useless', '_original']) {
+async function walkFiles(dir, ignoreDirs = ignoredItems) {
     const files = [];
 
     async function walk(currentPath) {

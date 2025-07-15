@@ -4,6 +4,8 @@ const fs = require('fs/promises');
 const cheerio = require('cheerio');
 const { PurgeCSS } = require('purgecss');
 const logger = require('../utils/logger');
+const { walkFiles } = require('./processFilesInBaseDir');
+const ignoredItems = require('../utils/ignoredItems');
 
 /**
  * Cleans unused CSS from index.html using PurgeCSS and rewrites the file to use cleaned CSS.
@@ -76,6 +78,22 @@ async function cleanCss(baseDir) {
             cleanedCss = purgeResult.map((r) => r.css).join('\n');
             await fs.writeFile(cleanedCssPath, cleanedCss, 'utf-8');
             logger.info(`[PURGE] Cleaned external CSS → ${cleanedCssFile}`);
+            const allFiles = await walkFiles(baseDir, ignoredItems);
+            allFiles.forEach((file) => {
+                try {
+                    if (
+                        path.extname(file) === '.css' &&
+                        path.basename(file) !== 'cleaned.css'
+                    ) {
+                        fs.unlink(file);
+                    }
+                } catch (error) {
+                    logger.error(
+                        `[ERROR] Failed to delete ${path.relative(baseDir, file)} - ${error.message}`,
+                    );
+                }
+            });
+            logger.info(`[PURGE] Deleted all processed css files`);
         }
 
         // Clean <style> tags inline
