@@ -26,7 +26,7 @@ async function scaleAndConvertImages(baseDir, maxWidth, quality) {
             const imageName = path.basename(filePath);
 
             if (metadata.width && metadata.width > maxWidth) {
-                const originalDir = path.join(imageDir, 'original');
+                const originalDir = path.join(imageDir, '_original');
 
                 await fs.mkdir(originalDir, { recursive: true });
 
@@ -46,9 +46,8 @@ async function scaleAndConvertImages(baseDir, maxWidth, quality) {
             );
             const uniqueWebpPath = await getUniqueWebpPath(desiredWebpPath);
 
-            if (ext === '.webp') {
-                await image.toFile(uniqueWebpPath);
-            } else {
+            if (ext !== '.webp') {
+                // await image.toFile(uniqueWebpPath);
                 await image.webp({ quality: quality }).toFile(uniqueWebpPath);
             }
 

@@ -8,7 +8,7 @@ const logger = require('../utils/logger');
  * @param {string} dir
  * @returns {Promise<string[]>}
  */
-async function walkFiles(dir, ignoreDirs = ['_useless', 'original']) {
+async function walkFiles(dir, ignoreDirs = ['_useless', '_original']) {
     const files = [];
 
     async function walk(currentPath) {
