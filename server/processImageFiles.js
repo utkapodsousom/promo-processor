@@ -1,6 +1,7 @@
 // @ts-check
 const path = require('path');
 const fs = require('fs/promises');
+const { unlink } = require('node:fs');
 const sharp = require('sharp');
 const { walkFiles } = require('./processFilesInBaseDir');
 const logger = require('../utils/logger');
@@ -49,6 +50,12 @@ async function scaleAndConvertImages(baseDir, maxWidth, quality) {
             if (ext !== '.webp') {
                 // await image.toFile(uniqueWebpPath);
                 await image.webp({ quality: quality }).toFile(uniqueWebpPath);
+                unlink(filePath, (e) => {
+                    if (e) {
+                        logger.error(`[ERROR] ${path.relative(baseDir, filePath)} file failed to remove`);
+                    }
+                    logger.info(`[DELETED] ${path.relative(baseDir, filePath)}`);
+                });
             }
 
             logger.info(
