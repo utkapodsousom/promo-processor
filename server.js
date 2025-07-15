@@ -36,7 +36,10 @@ const storage = multer.diskStorage({
     },
     filename: (req, file, cb) => {
         const ext = path.extname(file.originalname);
-        const base = path.basename(file.originalname, ext);
+        const correctedName = Buffer.from(file.originalname, 'latin1').toString(
+            'utf-8',
+        );
+        const base = path.basename(correctedName, ext);
         const safeName = base.replace(/[^\w\-]/g, '_');
         const timestamp = Date.now();
         cb(null, `${safeName}-${timestamp}${ext}`);
@@ -134,8 +137,13 @@ app.post(
                     );
             }
 
+            const correctedName = Buffer.from(
+                zip.originalname,
+                'latin1',
+            ).toString('utf-8');
+            
             if (!(await isZipFile(zip.path))) {
-                logger.error(`Invalid ZIP file: ${zip.originalname}`);
+                logger.error(`Invalid ZIP file: ${correctedName}`);
                 return res
                     .status(400)
                     .redirect(
@@ -145,7 +153,7 @@ app.post(
 
             const zipExtractPath = await extractZipFile(
                 zip.path,
-                zip.originalname,
+                correctedName
             );
             logger.info(`ZIP file extracted to: ${zipExtractPath}`);
 
