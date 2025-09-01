@@ -5,6 +5,11 @@ const { unlink } = require('node:fs');
 const sharp = require('sharp');
 const { walkFiles } = require('./processFilesInBaseDir');
 const logger = require('../utils/logger');
+const { determineReferenceLocation } = require('../utils/referenceLocator');
+const {
+    replaceExtensionInHtml,
+    replaceExtensionInCss,
+} = require('./replaceExtensions');
 
 /**
  * Scales large images (jpg, jpeg, png, webp) in the directory tree.
@@ -25,6 +30,7 @@ async function scaleAndConvertImages(baseDir, maxWidth, quality) {
             const metadata = await image.metadata();
             const imageDir = path.dirname(filePath);
             const imageName = path.basename(filePath);
+            const relativePath = path.relative(baseDir, filePath);
 
             if (metadata.width && metadata.width > maxWidth) {
                 const originalDir = path.join(imageDir, '_original');
@@ -36,30 +42,41 @@ async function scaleAndConvertImages(baseDir, maxWidth, quality) {
 
                 image.resize({ width: maxWidth });
 
-                logger.info(
-                    `[RESIZED] ${path.relative(baseDir, filePath)} (original backed up)`,
-                );
+                logger.info(`[RESIZED] ${relativePath} (original backed up)`);
             }
 
             const desiredWebpPath = path.join(
                 imageDir,
                 `${imageName.split('.')[0]}.webp`,
             );
+
             const uniqueWebpPath = await getUniqueWebpPath(desiredWebpPath);
 
             if (ext !== '.webp') {
-                // await image.toFile(uniqueWebpPath);
+                const location = await determineReferenceLocation(
+                    baseDir,
+                    relativePath,
+                );
                 await image.webp({ quality: quality }).toFile(uniqueWebpPath);
+                if (location === 'html') {
+                    await replaceExtensionInHtml(relativePath);
+                } else if (location === 'css') {
+                    await replaceExtensionInCss(relativePath);
+                } else {
+                    logger.error('[LOCATION] Invalid location');
+                }
                 unlink(filePath, (e) => {
                     if (e) {
-                        logger.error(`[ERROR] ${path.relative(baseDir, filePath)} file failed to remove`);
+                        logger.error(
+                            `[ERROR] ${relativePath} file failed to remove`,
+                        );
                     }
-                    logger.info(`[DELETED] ${path.relative(baseDir, filePath)}`);
+                    logger.info(`[DELETED] ${relativePath}`);
                 });
             }
 
             logger.info(
-                `[CONVERTED] ${path.relative(baseDir, filePath)} - ${path.relative(baseDir, uniqueWebpPath)}`,
+                `[CONVERTED] ${relativePath} - ${path.relative(baseDir, uniqueWebpPath)}`,
             );
         } catch (err) {
             logger.error(`[SKIPPED] ${filePath} - ${err.message}`);
